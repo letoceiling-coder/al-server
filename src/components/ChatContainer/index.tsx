@@ -1,6 +1,6 @@
 import React from 'react';
 import { Message } from '../../types';
-import { ChatMessage } from '../ChatMessage';
+import { ChatMessage } from '../ChatMessage/index';
 import { EmptyState } from './EmptyState';
 import { LoadingIndicator } from './LoadingIndicator';
 import { ErrorMessage } from './ErrorMessage';
@@ -9,6 +9,7 @@ interface ChatContainerProps {
   messages: Message[];
   isLoading: boolean;
   error: string | null;
+  hasRequested: boolean;
   isSpeaking: boolean;
   onExecuteCode: (blockId: string, code: string) => void;
   onRegenerate?: () => void;
@@ -21,6 +22,7 @@ export const ChatContainer: React.FC<ChatContainerProps> = ({
   messages,
   isLoading,
   error,
+  hasRequested,
   isSpeaking,
   onExecuteCode,
   onRegenerate,
@@ -63,7 +65,7 @@ export const ChatContainer: React.FC<ChatContainerProps> = ({
           
           {isLoading && <LoadingIndicator />}
           
-          {error && <ErrorMessage error={error} />}
+          {hasRequested && error && <ErrorMessage error={error} />}
         </div>
       </div>
     </div>

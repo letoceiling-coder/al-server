@@ -11,10 +11,12 @@ interface LayoutProps {
   voiceConfig: VoiceConfig;
   isLoading: boolean;
   error: string | null;
+  hasRequested: boolean;
   isSpeaking: boolean;
   currentSession: ChatSession;
   isProcessingFile: boolean;
   isWebSearchActive?: boolean;
+  assistants: Array<{ id: string; name: string; role: string; model: string }>;
   onSelectSession: (id: string) => void;
   onCreateSession: (name: string) => void;
   onDeleteSession: (id: string) => void;
@@ -30,6 +32,7 @@ interface LayoutProps {
   onSpeak: (text: string) => void;
   onNavigateResponse: (direction: 'prev' | 'next') => void;
   onToggleWebSearch?: () => void;
+  onSelectAssistant: (assistantId: string) => void;
 }
 
 export const Layout: React.FC<LayoutProps> = ({
@@ -40,10 +43,12 @@ export const Layout: React.FC<LayoutProps> = ({
   voiceConfig,
   isLoading,
   error,
+  hasRequested,
   isSpeaking,
   currentSession,
   isProcessingFile,
   isWebSearchActive = false,
+  assistants,
   onSelectSession,
   onCreateSession,
   onDeleteSession,
@@ -58,7 +63,8 @@ export const Layout: React.FC<LayoutProps> = ({
   onChangeModel,
   onSpeak,
   onNavigateResponse,
-  onToggleWebSearch
+  onToggleWebSearch,
+  onSelectAssistant
 }) => {
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
 
@@ -96,9 +102,11 @@ export const Layout: React.FC<LayoutProps> = ({
         voiceConfig={voiceConfig}
         isLoading={isLoading}
         error={error}
+        hasRequested={hasRequested}
         isSpeaking={isSpeaking}
         isProcessingFile={isProcessingFile}
         isWebSearchActive={isWebSearchActive}
+        assistants={assistants}
         onToggleSettings={onToggleSettings}
         setVoiceConfig={setVoiceConfig}
         onCloseSettings={onCloseSettings}
@@ -110,6 +118,7 @@ export const Layout: React.FC<LayoutProps> = ({
         onRegenerate={handleRegenerate}
         onNavigateResponse={onNavigateResponse}
         onToggleWebSearch={onToggleWebSearch}
+        onSelectAssistant={onSelectAssistant}
       />
     </div>
   );

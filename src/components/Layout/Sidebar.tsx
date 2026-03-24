@@ -1,6 +1,6 @@
 import React from 'react';
 import { X, Menu } from 'lucide-react';
-import { ChatSessions } from '../ChatSessions';
+import { ChatSessions } from '../ChatSessions/index';
 import { ChatSession } from '../../types';
 
 interface SidebarProps {

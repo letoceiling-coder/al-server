@@ -3,7 +3,6 @@ import { Mic, Send, Square, Plus, Loader2, X, Globe } from 'lucide-react';
 import { MistralModel, MISTRAL_MODELS } from '../../types';
 import { FileUpload } from './FileUpload';
 import { MessageTextarea } from './MessageTextarea';
-import { ModelSelector } from './ModelSelector';
 import { SpeechRecognition } from './SpeechRecognition';
 
 interface ChatInputProps {
@@ -16,7 +15,12 @@ interface ChatInputProps {
   isProcessingFile?: boolean;
   isWebSearchActive?: boolean;
   onToggleWebSearch?: () => void;
+  assistants?: Array<{ id: string; name: string; role: string; model: string }>;
+  currentAssistantId?: string;
+  onSelectAssistant?: (assistantId: string) => void;
 }
+
+const ASSISTANTS_API = 'https://siteaacess.ru/api/assistants';
 
 export const ChatInput: React.FC<ChatInputProps> = ({ 
   onSend, 
@@ -27,9 +31,14 @@ export const ChatInput: React.FC<ChatInputProps> = ({
   onChangeModel,
   isProcessingFile = false,
   isWebSearchActive = false,
-  onToggleWebSearch
+  onToggleWebSearch,
+  assistants = [],
+  currentAssistantId,
+  onSelectAssistant
 }) => {
   const [message, setMessage] = useState('');
+  const [assistantId, setAssistantId] = useState<string | null>(null);
+  const [assistantsList, setAssistantsList] = useState(assistants);
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [isListening, setIsListening] = useState(false);
   const recognitionRef = useRef<SpeechRecognition | null>(null);
@@ -41,6 +50,37 @@ export const ChatInput: React.FC<ChatInputProps> = ({
     const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
     setIsRecognitionSupported(!!SpeechRecognition);
   }, []);
+
+  useEffect(() => {
+    if (assistants.length > 0) {
+      setAssistantsList(assistants);
+    }
+  }, [assistants]);
+
+  useEffect(() => {
+    if (assistants.length > 0) return;
+    fetch(ASSISTANTS_API)
+      .then((res) => res.json())
+      .then((data) => {
+        if (Array.isArray(data)) {
+          setAssistantsList(data);
+        }
+      })
+      .catch(() => {});
+  }, [assistants.length]);
+
+  useEffect(() => {
+    const saved = localStorage.getItem('assistantId');
+    if (saved) {
+      setAssistantId(saved);
+      if (onSelectAssistant) onSelectAssistant(saved);
+      return;
+    }
+    if (assistantsList.length > 0 && !assistantId) {
+      setAssistantId(assistantsList[0].id);
+      if (onSelectAssistant) onSelectAssistant(assistantsList[0].id);
+    }
+  }, [assistantsList, onSelectAssistant]);
 
   const handleSend = (isVoice: boolean = false) => {
     if (message.trim() || selectedFile) {
@@ -134,10 +174,39 @@ export const ChatInput: React.FC<ChatInputProps> = ({
     }
   };
 
+  const assistantIdToUse = assistantId || currentAssistantId || assistantsList[0]?.id || '';
+
+  const handleAssistantChange = (selectedId: string) => {
+    setAssistantId(selectedId);
+    if (onSelectAssistant) {
+      onSelectAssistant(selectedId);
+    }
+    try {
+      localStorage.setItem('assistantId', selectedId);
+    } catch (_) {}
+  };
+
   return (
     <div className="p-2 md:p-4 glass-panel rounded-lg md:rounded-xl bg-[#1a1a3a]/95 shadow-[0_0_30px_rgba(0,243,255,0.2)]">
       <div className="flex flex-col gap-2 md:gap-3">
-        <ModelSelector currentModel={currentModel} onChangeModel={onChangeModel} />
+        <div className="flex items-center gap-2">
+          <label className="text-xs md:text-sm text-[#00f3ff] min-w-fit">Assistant:</label>
+          <select
+            value={assistantIdToUse}
+            onChange={(e) => handleAssistantChange(e.target.value)}
+            className="w-full rounded-lg bg-[#2a2a4a] border-2 border-[#00f3ff]/60 text-white px-3 py-2 text-sm md:text-base focus:outline-none focus:ring-2 focus:ring-[#00f3ff]/50"
+          >
+            {assistantsList.length === 0 ? (
+              <option value="">No assistants</option>
+            ) : (
+              assistantsList.map((a) => (
+                <option key={a.id} value={a.id}>
+                  {a.name}
+                </option>
+              ))
+            )}
+          </select>
+        </div>
 
         {selectedFile && (
           <FileUpload 

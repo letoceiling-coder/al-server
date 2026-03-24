@@ -27,6 +27,8 @@ export interface ChatSession {
   createdAt: number;
   messages: Message[];
   model: AIModel;
+  assistantId?: string;
+  conversationId?: string;
   language?: string;
 }
 
@@ -36,6 +38,7 @@ export interface ChatState {
   isLoading: boolean;
   error: string | null;
   isSpeaking: boolean;
+  hasRequested: boolean;
 }
 
 export interface VoiceConfig {
@@ -45,19 +48,14 @@ export interface VoiceConfig {
   volume: number;
 }
 
-export type AIModel = 
-  | 'mistral-large'
-  | 'codestral';
+export type AIModel = 'mistral' | 'llama3';
 
-export const AI_MODELS: AIModel[] = [
-  'mistral-large',
-  'codestral'
-];
+export const AI_MODELS: AIModel[] = ['mistral', 'llama3'];
 
 export const MODEL_CATEGORIES = [
   {
-    name: 'Available Models',
-    models: ['mistral-large', 'codestral']
+    name: 'Ollama Models',
+    models: ['mistral', 'llama3'] as AIModel[]
   }
 ];
 
@@ -67,25 +65,27 @@ export const MODEL_INFO: Record<AIModel, {
   capabilities: string[];
   bestFor: string[];
   tokenLimit: number;
-  provider: 'mistral';
+  provider: string;
 }> = {
-  'mistral-large': {
-    name: 'Mistral Large',
-    description: 'A powerful general-purpose model with strong reasoning capabilities.',
-    capabilities: ['Complex Reasoning', 'Detailed Explanations', 'Advanced Coding'],
-    bestFor: ['In-depth Analysis', 'Creative Writing', 'Technical Documentation'],
-    tokenLimit: 32768,
-    provider: 'mistral'
+  'mistral': {
+    name: 'Mistral',
+    description: 'Fast and efficient model for general conversation.',
+    capabilities: ['Chat', 'Summarization', 'Code'],
+    bestFor: ['Quick Answers', 'General Chat', 'Light Coding'],
+    tokenLimit: 8192,
+    provider: 'ollama'
   },
-  'codestral': {
-    name: 'Codestral',
-    description: 'Specialized for programming with enhanced code generation and understanding.',
-    capabilities: ['Code Generation', 'Debugging', 'Technical Explanations'],
-    bestFor: ['Software Development', 'Code Review', 'Learning Programming'],
-    tokenLimit: 16384,
-    provider: 'mistral'
+  'llama3': {
+    name: 'Llama 3',
+    description: 'Meta\'s powerful open model for complex tasks.',
+    capabilities: ['Reasoning', 'Code', 'Creative Writing'],
+    bestFor: ['Analysis', 'Coding', 'Long-form Content'],
+    tokenLimit: 8192,
+    provider: 'ollama'
   }
 };
+
+export type MistralModel = AIModel;
 
 export const SUPPORTED_LANGUAGES = [
   { code: 'en', name: 'English', nativeName: 'English' },

@@ -1,13 +1,25 @@
 import React, { useState, useEffect } from 'react';
-import { Layout } from './components/Layout';
+import { Layout } from './components/Layout/index';
 import { useChatState } from './hooks/useChatState';
 import { useVoice } from './hooks/useVoice';
-import { useMistralClient } from './hooks/useMistralClient';
 import { useMessageHandler } from './hooks/useMessageHandler';
 import { useCodeExecution } from './hooks/useCodeExecution';
 import { parseDocument } from './utils/documentParser';
+import { AdminPage } from './pages/AdminPage';
+
+type AssistantOption = {
+  id: string;
+  name: string;
+  role: string;
+  model: string;
+};
 
 function App() {
+  const pathname = window.location.pathname;
+  if (pathname === '/admin') {
+    return <AdminPage />;
+  }
+
   const {
     chatState,
     setChatState,
@@ -25,32 +37,39 @@ function App() {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [isProcessingFile, setIsProcessingFile] = useState(false);
   const [isWebSearchActive, setIsWebSearchActive] = useState(false);
+  const [assistants, setAssistants] = useState<AssistantOption[]>([]);
 
-  const { voiceConfig, setVoiceConfig, initializeVoice, speakMessage, stopSpeaking } = useVoice(setChatState);
-  const mistralClient = useMistralClient();
+  const { voiceConfig, setVoiceConfig, initializeVoice, speakMessage, stopSpeaking } =
+    useVoice(setChatState);
   const { handleSendMessage } = useMessageHandler(
-    mistralClient,
+    null,
     addMessage,
     setChatState,
     getCurrentSession,
     speakMessage,
-    isWebSearchActive
+    isWebSearchActive,
   );
   const { handleExecuteCode } = useCodeExecution(updateCurrentSession);
 
   const handleUploadDocument = async (file: File) => {
     try {
       setIsProcessingFile(true);
-      setChatState(prev => ({ ...prev, isLoading: true }));
-      
+      setChatState((prev) => ({ ...prev, isLoading: true }));
+
       const text = await parseDocument(file);
-      
+
       const fileType = file.type.startsWith('image/') ? 'image' : 'document';
-      const message = `I've uploaded ${fileType === 'image' ? 'an image' : 'a document'} named "${file.name}". Please analyze its contents:\n\n${text}`;
-      
+      const message =
+        "I've uploaded " +
+        (fileType === 'image' ? 'an image' : 'a document') +
+        ' named "' +
+        file.name +
+        '". Please analyze its contents:\n\n' +
+        text;
+
       handleSendMessage(message);
     } catch (error) {
-      setChatState(prev => ({
+      setChatState((prev) => ({
         ...prev,
         isLoading: false,
         error: 'Failed to parse file. Please try again with a supported format.',
@@ -68,6 +87,31 @@ function App() {
     initializeVoice();
   }, [initializeVoice]);
 
+  useEffect(() => {
+    const loadAssistants = async () => {
+      try {
+        const res = await fetch('https://siteaacess.ru/api/assistants');
+        if (!res.ok) return;
+        const data = (await res.json()) as AssistantOption[];
+        console.log('ASSISTANTS RESPONSE:', data);
+        setAssistants(data);
+        const savedAssistantId = localStorage.getItem('assistantId');
+        const fallbackAssistantId = savedAssistantId || data[0]?.id;
+        if (fallbackAssistantId) {
+          setChatState((prev: any) => ({
+            ...prev,
+            sessions: prev.sessions.map((s: any) =>
+              s.id === prev.currentSessionId && !s.assistantId
+                ? { ...s, assistantId: fallbackAssistantId }
+                : s,
+            ),
+          }));
+        }
+      } catch (_) {}
+    };
+    loadAssistants();
+  }, [setChatState]);
+
   const currentSession = getCurrentSession();
 
   const handleSpeak = (text: string) => {
@@ -76,6 +120,18 @@ function App() {
     } else {
       speakMessage(text);
     }
+  };
+
+  const handleSelectAssistant = (assistantId: string) => {
+    setChatState((prev: any) => ({
+      ...prev,
+      sessions: prev.sessions.map((s: any) =>
+        s.id === prev.currentSessionId ? { ...s, assistantId } : s,
+      ),
+    }));
+    try {
+      localStorage.setItem('assistantId', assistantId);
+    } catch (_) {}
   };
 
   return (
@@ -87,11 +143,15 @@ function App() {
       voiceConfig={voiceConfig}
       isLoading={chatState.isLoading}
       error={chatState.error}
+      hasRequested={chatState.hasRequested}
       isSpeaking={chatState.isSpeaking}
       currentSession={currentSession}
       isProcessingFile={isProcessingFile}
       isWebSearchActive={isWebSearchActive}
-      onSelectSession={(id) => setChatState(prev => ({ ...prev, currentSessionId: id }))}
+      assistants={assistants}
+      onSelectSession={(id) =>
+        setChatState((prev) => ({ ...prev, currentSessionId: id }))
+      }
       onCreateSession={handleCreateSession}
       onDeleteSession={handleDeleteSession}
       onRenameSession={handleRenameSession}
@@ -106,6 +166,7 @@ function App() {
       onSpeak={handleSpeak}
       onNavigateResponse={navigateResponse}
       onToggleWebSearch={toggleWebSearch}
+      onSelectAssistant={handleSelectAssistant}
     />
   );
 }

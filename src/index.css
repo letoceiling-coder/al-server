@@ -18,18 +18,7 @@
     background-color: var(--dark-bg);
     color: #fff;
     font-family: 'Inter', system-ui, -apple-system, sans-serif;
-    @apply antialiased min-h-screen overflow-hidden;
-  }
-
-  /* Hide scrollbar for Chrome, Safari and Opera */
-  ::-webkit-scrollbar {
-    display: none;
-  }
-
-  /* Hide scrollbar for IE, Edge and Firefox */
-  * {
-    -ms-overflow-style: none;  /* IE and Edge */
-    scrollbar-width: none;  /* Firefox */
+    @apply antialiased min-h-screen;
   }
 
   ::selection {
@@ -37,8 +26,21 @@
   }
 
   #root {
-    @apply h-screen overflow-hidden;
+    @apply min-h-screen;
   }
+}
+
+/* Allow page scrolling (including /admin) */
+html,
+body,
+#root {
+  height: auto;
+  min-height: 100vh;
+  overflow-y: auto;
+}
+
+body {
+  overflow-x: hidden;
 }
 
 /* Mobile-first styles */

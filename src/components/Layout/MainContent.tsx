@@ -1,8 +1,8 @@
 import React, { useState } from 'react';
 import { Header } from '../Header';
 import { VoiceSettings } from '../VoiceSettings';
-import { ChatContainer } from '../ChatContainer';
-import { ChatInput } from '../ChatInput';
+import { ChatContainer } from '../ChatContainer/index';
+import { ChatInput } from '../ChatInput/index';
 import { ChatSession, VoiceConfig, MistralModel } from '../../types';
 import { SearchModal } from '../SearchModal';
 
@@ -12,9 +12,11 @@ interface MainContentProps {
   voiceConfig: VoiceConfig;
   isLoading: boolean;
   error: string | null;
+  hasRequested: boolean;
   isSpeaking: boolean;
   isProcessingFile: boolean;
   isWebSearchActive?: boolean;
+  assistants: Array<{ id: string; name: string; role: string; model: string }>;
   onToggleSettings: () => void;
   setVoiceConfig: React.Dispatch<React.SetStateAction<VoiceConfig>>;
   onCloseSettings: () => void;
@@ -26,6 +28,7 @@ interface MainContentProps {
   onRegenerate: () => void;
   onNavigateResponse?: (direction: 'prev' | 'next') => void;
   onToggleWebSearch?: () => void;
+  onSelectAssistant: (assistantId: string) => void;
 }
 
 export const MainContent: React.FC<MainContentProps> = ({
@@ -34,9 +37,11 @@ export const MainContent: React.FC<MainContentProps> = ({
   voiceConfig,
   isLoading,
   error,
+  hasRequested,
   isSpeaking,
   isProcessingFile,
   isWebSearchActive = false,
+  assistants,
   onToggleSettings,
   setVoiceConfig,
   onCloseSettings,
@@ -47,7 +52,8 @@ export const MainContent: React.FC<MainContentProps> = ({
   onSpeak,
   onRegenerate,
   onNavigateResponse,
-  onToggleWebSearch
+  onToggleWebSearch,
+  onSelectAssistant
 }) => {
   const [isSearchModalOpen, setIsSearchModalOpen] = useState(false);
   const [searchContext, setSearchContext] = useState('');
@@ -95,6 +101,7 @@ export const MainContent: React.FC<MainContentProps> = ({
                 messages={currentSession.messages}
                 isLoading={isLoading}
                 error={error}
+                hasRequested={hasRequested}
                 isSpeaking={isSpeaking}
                 onExecuteCode={onExecuteCode}
                 onRegenerate={onRegenerate}
@@ -115,6 +122,9 @@ export const MainContent: React.FC<MainContentProps> = ({
                 isProcessingFile={isProcessingFile}
                 isWebSearchActive={isWebSearchActive}
                 onToggleWebSearch={onToggleWebSearch}
+                assistants={assistants}
+                currentAssistantId={currentSession.assistantId}
+                onSelectAssistant={onSelectAssistant}
               />
             </div>
           </div>
